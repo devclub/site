@@ -3,4 +3,5 @@ export class AdvertisingCompany {
   logo: string;
   logoUrl: string;
   url: string;
+  endDate?: string | null;
 }
