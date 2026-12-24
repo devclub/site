@@ -12,7 +12,6 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { FontAwesomeModule } from '@fortawesome/angular-fontawesome';
 import { DcTypeaheadDirective } from '../shared/typeahead.directive';
-import { TypeaheadMatch } from '../shared/typeahead-match';
 import { TranslatePipe } from '../translations/TranslatePipe';
 import { DcMeetingInfoBlockComponent } from '../components/dc-meeting-info-block.component';
 import { DcMeetingInfoListComponent } from './dc-meeting-info-list.component';
@@ -27,6 +26,7 @@ export class DcArchiveMainPageComponent {
   public seasonDisabled = false;
   public asList = true;
   public filter: MeetingFilter;
+  public labelQuery: string;
   public labels: Array<LabelItem>;
   public seasons: Array<number>;
 
@@ -41,8 +41,7 @@ export class DcArchiveMainPageComponent {
       this.search();
     },
     clickLabelFn: (label: string) => {
-      this.filter.label = label;
-      this.search();
+      this.searchByLabel(label);
     }
   };
 
@@ -55,6 +54,7 @@ export class DcArchiveMainPageComponent {
     this.labels = archiveContext.labels;
     this.meetings = archiveContext.meetings;
     this.initSearchFilter();
+    this.labelQuery = this.filter.label || '';
     this.search();
   }
 
@@ -67,14 +67,15 @@ export class DcArchiveMainPageComponent {
     this.applyFilterToRoute();
   }
 
-  searchByLabel(event: TypeaheadMatch) {
-    this.filter.label = event.item.name;
+  searchByLabel(label: string) {
+    this.labelQuery = this.filter.label = label;
     this.search();
   }
 
-  searchByLabelClear() {
-    if (!this.filter.label) {
-      this.search();
+  updateLabelQuery(query: string) {
+    this.labelQuery = query;
+    if (!query && this.filter.label) {
+      this.searchByLabel('');
     }
   }
 
@@ -126,11 +127,13 @@ export class DcArchiveMainPageComponent {
     this.searchBySeason();
   }
 
-  searchByTexts() {
+  searchByTexts(texts: string) {
+    this.filter.texts = texts;
     this.search();
   }
 
-  searchBySpeaker() {
+  searchBySpeaker(speaker: string) {
+    this.filter.speaker = speaker;
     this.search();
   }
 
@@ -160,20 +163,24 @@ export class DcArchiveMainPageComponent {
     }
 
     this.applyFilterToRoute();
-    this.meetings.forEach(m => {
-      m.hiddenByFilter = this.isMeetingHidden(m);
-      let allSpeechesHidden = true;
-      if (m.speeches) {
-        m.speeches.forEach(s => {
-          s.hiddenByFilter = m.hiddenByFilter || hasSpeechFilterValues && this.isSpeechHidden(s)
-          allSpeechesHidden = allSpeechesHidden && s.hiddenByFilter;
-        });
+    const visibleMeetings: Meeting[] = [];
+    for (const meeting of this.meetings) {
+      if (this.isMeetingHidden(meeting)) {
+        continue;
       }
-      if (hasSpeechFilterValues && allSpeechesHidden) {
-        m.hiddenByFilter = true;
+      if (!hasSpeechFilterValues) {
+        visibleMeetings.push(meeting);
+        continue;
       }
-    })
-    this.visibleMeetings = this.meetings.filter(m => !m.hiddenByFilter);
+      const speeches = meeting.speeches?.map(speech => ({
+        ...speech,
+        hiddenByFilter: this.isSpeechHidden(speech)
+      }));
+      if (speeches?.some(speech => !speech.hiddenByFilter)) {
+        visibleMeetings.push({ ...meeting, speeches });
+      }
+    }
+    this.visibleMeetings = visibleMeetings;
   }
 
   private applyFilterToRoute(): void {

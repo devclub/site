@@ -142,3 +142,80 @@ test('archive season switch refreshes the meeting list (regression: list stayed 
   await expect(firstMeeting).toBeVisible();
   await expect(firstMeeting).not.toHaveText(before);
 });
+
+test('archive filters update the talks without leaving the search field', async ({ page, pageErrors }) => {
+  const year = new Date().getFullYear();
+  const talk = (title: string, speaker: string, description: string, label: string) => ({
+    titles: { '*': title },
+    speakers: [{ names: { '*': speaker } }],
+    descr: { '*': [description] },
+    labels: [label],
+    lang: 'en'
+  });
+  const meetings = [
+    {
+      num: 2, season: year, datetime: `${year}-01-01T12:00:00Z`, org: {},
+      speeches: [
+        talk('Better builds', 'Alice Morgan', 'Faster feedback', 'builds'),
+        talk('Safer releases', 'Bob Chen', 'Deployment strategy', 'releases')
+      ]
+    },
+    {
+      num: 1, season: year - 1, datetime: `${year - 1}-01-01T12:00:00Z`, org: {},
+      speeches: [talk('Older builds', 'Alice Morgan', 'Build history', 'builds')]
+    }
+  ];
+  await page.route(/\/(?:eu|ee)_meetings_[^/]+\.json$/, (route) =>
+    route.fulfill({ json: route.request().url().endsWith('_latest.json') ? meetings : [] })
+  );
+  await gotoHash(page, '/archive');
+
+  const builds = page.getByText('Better builds', { exact: true });
+  const releases = page.getByText('Safer releases', { exact: true });
+  const older = page.getByText('Older builds', { exact: true });
+  const season = page.locator('#season');
+  await expect(builds).toBeVisible();
+  await expect(releases).toBeVisible();
+  await expect(older).toBeHidden();
+
+  const speaker = page.locator('#speaker');
+  await speaker.pressSequentially('morgan');
+  await expect(speaker).toBeFocused();
+  await expect(builds).toBeVisible();
+  await expect(older).toBeVisible();
+  await expect(releases).toBeHidden();
+  await expect(season).toBeDisabled();
+  await expect(page).toHaveURL(/;speaker=morgan/);
+  await speaker.fill('no matching speaker');
+  await expect(builds).toBeHidden();
+  await expect(older).toBeHidden();
+  await speaker.clear();
+  await expect(releases).toBeVisible();
+  await expect(season).toBeEnabled();
+
+  await page.locator('#view button').last().click();
+  await expect(page.locator('dc-meeting-info-block').first()).toBeVisible();
+  const label = page.locator('#labels');
+  await label.fill('build');
+  const topic = page.locator('#texts');
+  await topic.fill('deployment strategy');
+  await expect(releases).toBeVisible();
+  await expect(builds).toBeHidden();
+  await topic.fill('better builds');
+  await expect(builds).toBeVisible();
+  await expect(releases).toBeHidden();
+  await topic.clear();
+  await expect(releases).toBeVisible();
+
+  await label.focus();
+  await page.getByRole('button', { name: 'builds (2)' }).click();
+  await expect(older).toBeVisible();
+  await expect(releases).toBeHidden();
+  await label.clear();
+  await expect(releases).toBeVisible();
+
+  await season.selectOption({ label: `${year - 1}` });
+  await expect(older).toBeVisible();
+  await expect(builds).toBeHidden();
+  expect(pageErrors).toEqual([]);
+});

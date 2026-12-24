@@ -4,8 +4,8 @@
     <div class="input-group">
       <input
         id="speaker"
-        [(ngModel)]="filter.speaker"
-        (change)="searchBySpeaker()"
+        [ngModel]="filter.speaker"
+        (ngModelChange)="searchBySpeaker($event)"
         type="text"
         class="form-control"
       />
@@ -19,8 +19,8 @@
     <div class="input-group">
       <input
         id="texts"
-        [(ngModel)]="filter.texts"
-        (change)="searchByTexts()"
+        [ngModel]="filter.texts"
+        (ngModelChange)="searchByTexts($event)"
         type="text"
         class="form-control"
       />
@@ -40,17 +40,17 @@
       </ng-template>
       <input
         id="labels"
-        [(ngModel)]="filter.label"
+        [ngModel]="labelQuery"
+        (ngModelChange)="updateLabelQuery($event)"
         [typeahead]="labels"
         [typeaheadOptionsLimit]="7"
         [typeaheadMinLength]="0"
         typeaheadOptionField="name"
         [typeaheadItemTemplate]="labelItemTemplate"
-        (typeaheadOnSelect)="searchByLabel($event)"
-        (change)="searchByLabelClear()"
+        (typeaheadOnSelect)="searchByLabel($event.item.name)"
         class="form-control"
       />
-      <span class="input-group-text pointer" (click)="filter.label = ''; search()">
+      <span class="input-group-text pointer" (click)="searchByLabel('')">
         <fa-icon [icon]="['fas', 'times']"></fa-icon>
       </span>
     </div>
