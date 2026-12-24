@@ -28,15 +28,16 @@ export default defineConfig({
       metadata: { site: 'ee', hasTop: false, lang: 'en' }
     }
   ],
+  // Keep the test servers from sending hot updates while Playwright navigates.
   webServer: [
     {
-      command: 'npm run start:eu',
+      command: 'npm run start:eu -- --no-hmr --no-live-reload',
       url: 'http://localhost:3000/',
       reuseExistingServer: !process.env['CI'],
       timeout: 180_000
     },
     {
-      command: 'npm run start:ee',
+      command: 'npm run start:ee -- --no-hmr --no-live-reload',
       url: 'http://localhost:3001/',
       reuseExistingServer: !process.env['CI'],
       timeout: 180_000

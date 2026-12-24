@@ -9,7 +9,7 @@ build time and all content is loaded at runtime from the data server
 ## Tech stack
 
 - **Angular 22** (standalone components, signals-ready, hash routing)
-- **TypeScript** in strict mode
+- **TypeScript 6.0** in strict mode (supported by Angular 22)
 - **esbuild** application builder (`@angular/build`)
 - **Bootstrap 5** compiled from SCSS (`src/scss/styles.scss`)
 - **FontAwesome 7** icons via `@fortawesome/angular-fontawesome`
@@ -19,12 +19,16 @@ build time and all content is loaded at runtime from the data server
 
 ## Requirements
 
-The only requirement is **Node.js 24.x** (see `.nvmrc`). Everything else is installed with npm.
+Use **Node.js 24.x** (see `.nvmrc`) and the **npm 12** version pinned in
+`package.json` under `packageManager`.
 
 ```bash
-nvm use            # or install Node 24.x manually
-npm install
+nvm use            # or install the Node version from .nvmrc manually
+npm ci
 ```
+
+The version-scoped Oxc override in `package.json` aligns the optional WASM
+fallback with its runtime's peer requirements. It is not a Node.js requirement.
 
 ## Run locally
 
